@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Run Richmond">
+<meta name="theme-color" content="0a0a0a">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<title>Run Richmond</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f4f0;
+    --gray1: #1a1a1a;
+    --gray2: #2a2a2a;
+    --gray3: #444;
+    --gray4: #888;
+    --gray5: #bbb;
+    --accent: #e8ff47;
+    --accent2: #ff5c35;
+    --easy: #4ade80;
+    --tempo: #fb923c;
+    --intervals: #f87171;
+    --long: #60a5fa;
+    --strength: #c084fc;
+    --recovery: #67e8f9;
+    --rest: #555;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%; overflow: hidden;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--black);
+    color: var(--white);
+  }
+
+  /* ── App Shell ─────────────────────────────────────────────── */
+  #app {
+    display: flex; flex-direction: column;
+    height: 100%;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  /* ── Top bar ───────────────────────────────────────────────── */
+  #topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px 8px;
+    border-bottom: 1px solid var(--gray2);
+    flex-shrink: 0;
+  }
+  #topbar .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px; letter-spacing: 2px;
+    color: var(--accent);
+  }
+  #topbar .race-countdown {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--gray4);
+    text-align: right; line-height: 1.4;
+  }
+  #topbar .race-countdown span { color: var(--accent); font-weight: 500; }
+
+  /* ── Nav tabs ──────────────────────────────────────────────── */
+  #nav {
+    display: flex; gap: 0;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--gray2);
+    flex-shrink: 0;
+  }
+  .nav-btn {
+    flex: 1; padding: 10px 4px;
+    background: none; border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+    color: var(--gray4); text-transform: uppercase;
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .nav-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── Scrollable content area ───────────────────────────────── */
+  #content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+ 
+  
+  /* ── TODAY view ────────────────────────────────────────────── */
+  #view-today { padding: 0 0 40px; }
+
+  .today-hero {
+    padding: 20px 20px 0;
+  }
+  .today-meta {
+    display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px;
+  }
+  .today-date {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px; line-height: 1;
+    color: var(--white);
+  }
+  .today-dayname {
+    font-size: 13px; color: var(--gray4); font-weight: 500; letter-spacing: 1px; text-transform: uppercase;
+  }
+  .week-block-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 20px;
+    background: var(--gray2);
+    font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--gray5); margin-bottom: 16px;
+  }
+  .week-block-badge .dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  .workout-card {
+  background: var(--gray1);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 20px;
+  width: 100%; /* Ensures it fills the container */
+  font-family: 'DM Sans', sans-serif; /* Cleaner font for details */
+  }
+  .workout-card-header {
+    padding: 14px 16px 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  /* Card border turns green */
+  .workout-card.completed {
+    border: 2px solid var(--easy) !important;
+  }
+
+/* Header turns green */
+  .workout-card.completed .workout-card-header {
+    background-color: var(--easy) !important;
+  }
+
+/* Ensure title and text in green header are readable */
+  .workout-card.completed .workout-title,
+  .workout-card.completed .workout-type-pill {
+    color: var(--black) !important;
+  }
+
+  .status-badge.done {
+    background: var(--easy);
+    color: var(--black);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .strava-log-btn {
+  background: var(--accent);
+  color: var(--black);
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+  .strava-log-btn:active {
+  transform: scale(0.95);
+  }
+  .workout-type-pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; font-weight: 500; letter-spacing: 1px;
+    padding: 3px 8px; border-radius: 6px;
+    text-transform: uppercase;
+  }
+  .workout-title {
+    font-size: 15px; font-weight: 600; line-height: 1.4;
+    color: #ffffff !important; flex: 1;
+  }
+  .workout-stats {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 1px; background: var(--gray2);
+  }
+  .stat-box {
+    background: var(--gray1);
+    padding: 10px 12px;
+  }
+  .stat-label {
+    font-size: 9px; font-weight: 600; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--gray4); margin-bottom: 3px;
+  }
+  .stat-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px; font-weight: 500; color: var(--white);
+  }
+
+  /* Strava recent activity */
+  .strava-section {
+    margin: 16px 20px 0;
+  }
+  .section-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--gray4);
+    margin-bottom: 10px; display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--gray2); }
+
+  /* Big button on the right */
+  .strava-activity {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--gray2);
+    padding: 16px;
+    border-radius: 12px;
+    margin-top: 10px;
+  }
+  .strava-logo { color: #fc4c02; font-size: 18px; flex-shrink: 0; }
+  .strava-info { flex: 1; }
+  .strava-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .strava-sub { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--gray4); }
+  .strava-connect-btn {
+    background: #fc4c02; color: white;
+    border: none; border-radius: 8px;
+    padding: 8px 14px; font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.2s;
+  }
+  .strava-connect-btn:hover { opacity: 0.85; }
+
+  /* Upcoming mini strip */
+  .upcoming-strip {
+    padding: 16px 20px 0;
+    display: flex; gap: 8px; overflow-x: auto;
+    scrollbar-width: none; -ms-overflow-style: none;
+  }
+  .upcoming-strip::-webkit-scrollbar { display: none; }
+
+  .upcoming-day {
+    flex-shrink: 0; width: 64px;
+    background: var(--gray1); border-radius: 12px;
+    border: 1px solid var(--gray2);
+    padding: 10px 6px; text-align: center;
+    cursor: pointer; transition: border-color 0.2s;
+  }
+  .upcoming-day:hover { border-color: var(--gray3); }
+  .upcoming-day.today-marker { border-color: var(--accent); }
+  .upcoming-day .ud-name { font-size: 9px; font-weight: 600; letter-spacing: 0.5px; color: var(--gray4); text-transform: uppercase; margin-bottom: 4px; }
+  .upcoming-day .ud-num { font-family: 'Bebas Neue', sans-serif; font-size: 22px; line-height: 1; margin-bottom: 6px; }
+  .upcoming-day .ud-dot { width: 8px; height: 8px; border-radius: 50%; margin: 0 auto; }
+
+  /* ── WEEK view ─────────────────────────────────────────────── */
+  #view-week { padding: 16px 20px 40px; }
+
+  .week-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .week-nav-btn {
+    background: var(--gray2); border: none; color: var(--white);
+    width: 36px; height: 36px; border-radius: 10px;
+    font-size: 16px; cursor: pointer; transition: background 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .week-nav-btn:hover { background: var(--gray3); }
+  .week-nav-label {
+    text-align: center;
+  }
+  .week-nav-label .wn-week { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--accent); line-height: 1; }
+  .week-nav-label .wn-dates { font-size: 11px; color: var(--gray4); }
+  .week-nav-label .wn-block { font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--gray5); }
+
+  .week-day-row {
+    background: var(--gray1); border-radius: 12px;
+    border: 1px solid var(--gray2);
+    margin-bottom: 8px; overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .week-day-row.today-row { border-color: var(--accent); }
+  .week-day-row.done-row { border-color: rgba(74,222,128,0.45); background: rgba(74,222,128,0.04); }
+  .week-day-row-inner {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px;
+  }
+  .wdr-date { flex-shrink: 0; width: 38px; text-align: center; }
+  .wdr-dayname { font-size: 9px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--gray4); }
+  .wdr-num { font-family: 'Bebas Neue', sans-serif; font-size: 24px; line-height: 1; }
+  .wdr-type-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .wdr-info { flex: 1; }
+  .wdr-type { font-size: 9px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--gray4); margin-bottom: 2px; }
+  .wdr-desc { font-size: 13px; font-weight: 500; line-height: 1.3; }
+  .wdr-meta { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--gray4); margin-top: 2px; }
+
+  /* ── SCHEDULE view ─────────────────────────────────────────── */
+  #view-schedule { padding: 16px 0 40px; }
+
+  .schedule-block-header {
+    padding: 8px 20px 6px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px; letter-spacing: 2px;
+    color: var(--accent);
+    border-bottom: 1px solid var(--gray2);
+    margin-bottom: 4px;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .schedule-block-header span { font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 500; color: var(--gray4); letter-spacing: 0; }
+
+  .schedule-week-row {
+    padding: 8px 20px;
+    display: grid; grid-template-columns: 44px repeat(7, 1fr);
+    gap: 3px; align-items: center;
+    border-bottom: 1px solid var(--gray2);
+  }
+  .schedule-week-row.current-week { background: rgba(232,255,71,0.04); }
+  .swl { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--gray4); }
+  .swd { width: 100%; aspect-ratio: 1; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; cursor: pointer; transition: opacity 0.2s; }
+  .swd:hover { opacity: 0.75; }
+  .swd.today-cell { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* ── STRAVA view ───────────────────────────────────────────── */
+  #view-strava { padding: 20px 20px 40px; }
+
+  .strava-header {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 24px;
+  }
+  .strava-header svg { flex-shrink: 0; }
+  .strava-header h2 { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 1px; }
+  .strava-header p { font-size: 12px; color: var(--gray4); margin-top: 2px; }
+
+  .strava-form { display: flex; flex-direction: column; gap: 12px; }
+  .strava-form label { font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--gray4); margin-bottom: 4px; display: block; }
+  .strava-form input {
+    width: 100%; padding: 12px 14px;
+    background: var(--gray1); border: 1px solid var(--gray2);
+    border-radius: 10px; color: var(--white);
+    font-family: 'DM Mono', monospace; font-size: 13px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .strava-form input:focus { border-color: var(--accent); }
+  .strava-form input::placeholder { color: var(--gray3); }
+
+  .strava-save-btn {
+    background: #fc4c02; color: white;
+    border: none; border-radius: 10px;
+    padding: 14px; font-size: 14px; font-weight: 700;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.2s; letter-spacing: 0.5px;
+  }
+  .strava-save-btn:hover { opacity: 0.85; }
+  .strava-save-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .strava-help {
+    background: var(--gray1); border-radius: 12px;
+    border: 1px solid var(--gray2); padding: 14px 16px;
+    font-size: 12px; color: var(--gray4); line-height: 1.6;
+  }
+  .strava-help a { color: #fc4c02; text-decoration: none; }
+  .strava-help strong { color: var(--gray5); }
+
+  .recent-activities { margin-top: 24px; }
+  .activity-item {
+    background: var(--gray1); border-radius: 12px;
+    border: 1px solid var(--gray2); padding: 12px 14px;
+    margin-bottom: 8px; display: flex; gap: 12px; align-items: center;
+  }
+  .ai-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--gray2); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .ai-info { flex: 1; }
+  .ai-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .ai-sub { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--gray4); }
+  .ai-match { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .match-yes { background: rgba(74,222,128,0.15); color: var(--easy); }
+  .match-no { background: rgba(255,92,53,0.15); color: var(--accent2); }
+
+  .status-msg {
+    padding: 10px 14px; border-radius: 10px;
+    font-size: 12px; font-weight: 500;
+    margin-bottom: 12px;
+  }
+  .status-msg.success { background: rgba(74,222,128,0.1); color: var(--easy); border: 1px solid rgba(74,222,128,0.2); }
+  .status-msg.error { background: rgba(248,113,113,0.1); color: var(--intervals); border: 1px solid rgba(248,113,113,0.2); }
+  .status-msg.loading { background: rgba(232,255,71,0.1); color: var(--accent); border: 1px solid rgba(232,255,71,0.2); }
+
+  /* ── Workout color helpers ─────────────────────────────────── */
+  .c-easy { color: var(--easy); }
+  .c-tempo { color: var(--tempo); }
+  .c-intervals { color: var(--intervals); }
+  .c-long { color: var(--long); }
+  .c-strength { color: var(--strength); }
+  .c-recovery { color: var(--recovery); }
+  .c-rest { color: var(--rest); }
+
+  .bg-easy { background: rgba(74,222,128,0.12); }
+  .bg-tempo { background: rgba(251,146,60,0.12); }
+  .bg-intervals { background: rgba(248,113,113,0.12); }
+  .bg-long { background: rgba(96,165,250,0.12); }
+  .bg-strength { background: rgba(192,132,252,0.12); }
+  .bg-recovery { background: rgba(103,232,249,0.12); }
+  .bg-rest { background: var(--gray2); }
+
+  .dot-easy { background: var(--easy); }
+  .dot-tempo { background: var(--tempo); }
+  .dot-intervals { background: var(--intervals); }
+  .dot-long { background: var(--long); }
+  .dot-strength { background: var(--strength); }
+  .dot-recovery { background: var(--recovery); }
+  .dot-rest { background: var(--rest); }
+
+  .pill-easy { background: rgba(74,222,128,0.15); color: var(--easy); }
+  .pill-tempo { background: rgba(251,146,60,0.15); color: var(--tempo); }
+  .pill-intervals { background: rgba(248,113,113,0.15); color: var(--intervals); }
+  .pill-long { background: rgba(96,165,250,0.15); color: var(--long); }
+  .pill-strength { background: rgba(192,132,252,0.15); color: var(--strength); }
+  .pill-recovery { background: rgba(103,232,249,0.15); color: var(--recovery); }
+  .pill-rest { background: var(--gray2); color: var(--gray4); }
+
+  /* ── STRENGTH view ─────────────────────────────────────────── */
+  #view-strength { padding: 16px 20px 60px; }
+
+  .strength-day-card {
+    background: var(--gray1); border-radius: 14px;
+    border: 1px solid var(--gray2); margin-bottom: 14px; overflow: hidden;
+  }
+  .strength-day-header {
+    padding: 14px 16px 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .strength-day-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px; letter-spacing: 1px; flex: 1;
+  }
+  .strength-day-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; font-weight: 500; letter-spacing: 1px;
+    padding: 3px 9px; border-radius: 6px; text-transform: uppercase;
+  }
+  .strength-exercise-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--gray2);
+  }
+  .strength-exercise-row:hover { background: rgba(255,255,255,0.02); }
+  .se-icon { font-size: 18px; width: 28px; text-align: center; flex-shrink: 0; }
+  .se-body { flex: 1; }
+  .se-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .se-tip  { font-size: 11px; color: var(--gray4); line-height: 1.4; }
+  .se-sets { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--accent); flex-shrink: 0; }
+
+  .strength-note {
+    margin: 0 0 14px;
+    padding: 10px 14px; border-radius: 10px;
+    background: rgba(192,132,252,0.08); border: 1px solid rgba(192,132,252,0.2);
+    font-size: 12px; color: var(--gray5); line-height: 1.6;
+  }
+  .strength-note strong { color: var(--strength); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="logo">RUN RICHMOND</div>
+    <div class="race-countdown" id="countdown-display">
+      <div>RICHMOND HALF</div>
+      <div><span id="days-to-race">—</span> DAYS TO GO</div>
+    </div>
+  </div>
+
+  <div id="nav">
+    <button class="nav-btn active" onclick="showView('today')">Today</button>
+    <button class="nav-btn" onclick="showView('week')">This Week</button>
+    <button class="nav-btn" onclick="showView('schedule')">Full Plan</button>
+    <button class="nav-btn" onclick="showView('progress')">Progress</button>
+    <button class="nav-btn" onclick="showView('strength')">Strength</button>
+    <button class="nav-btn" onclick="showView('zones')">Zones</button>
+    <button class="nav-btn" onclick="showView('strava')">Strava</button>
+  </div>
+  
+
+  <div id="content">
+    <div id="view-today"></div>
+    <div id="view-week" style="display:none"></div>
+    <div id="view-schedule" style="display:none"></div>
+    <div id="view-zones" style="display:none"></div>
+    <div id="view-strength" style="display:none"></div>
+    <div id="view-strava" style="display:none"></div>
+    <div id="view-progress" style="display:none; padding:20px;">
+      <h2 style="font-family:'Bebas Neue'; color:var(--accent); font-size:32px; margin-bottom:4px;">Endurance Progress</h2>
+      <p style="font-size:12px;color:var(--gray4);margin-bottom:16px">Pace + HR trend across all your Strava runs. Bold lines = 5-run rolling average.</p>
+      <div id="progressSummary" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px"></div>
+      <div style="background:var(--gray1); padding:15px; border-radius:12px; border:1px solid var(--gray2); margin-bottom:12px;">
+        <canvas id="progressChart" style="width:100%; height:280px;"></canvas>
+      </div>
+      <div id="progressStats"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Plan Data ───────────────────────────────────────────────────────────────
+let PLAN = [{"date":"2026-05-04","week":1,"block":"RECOVERY","dayName":"Monday","type":"RECOVERY","desc":"Recovery Run — 20–25 min, very easy","pace":"13:30–14:30/mi","hr":"Z1-2: 103–144","dist":"~1.5 mi"},{"date":"2026-05-05","week":1,"block":"RECOVERY","dayName":"Tuesday","type":"REST","desc":"REST or gentle walk","pace":"—","hr":"—","dist":"—"},{"date":"2026-05-06","week":1,"block":"RECOVERY","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-05-07","week":1,"block":"RECOVERY","dayName":"Thursday","type":"RECOVERY","desc":"Recovery Run — 25 min, focus on feel","pace":"13:00–14:00/mi","hr":"Z1-2: 103–144","dist":"~2 mi"},{"date":"2026-05-08","week":1,"block":"RECOVERY","dayName":"Friday","type":"STRENGTH","desc":"Strength Day A (50% weight — light week)","pace":"—","hr":"—","dist":"—"},{"date":"2026-05-09","week":1,"block":"RECOVERY","dayName":"Saturday","type":"EASY","desc":"Easy Run — first run at corrected pace","pace":"11:45–12:35/mi","hr":"Z2: 123–144","dist":"3 mi"},{"date":"2026-05-10","week":1,"block":"RECOVERY","dayName":"Sunday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-05-11","week":2,"block":"RECOVERY","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"13:00–14:00/mi","hr":"Z2: 123–144","dist":"3 mi"},{"date":"2026-05-12","week":2,"block":"RECOVERY","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-05-13","week":2,"block":"RECOVERY","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-05-14","week":2,"block":"RECOVERY","dayName":"Thursday","type":"EASY","desc":"Easy Run","pace":"13:00–14:00/mi","hr":"Z2: 123–144","dist":"3 mi"},{"date":"2026-05-15","week":2,"block":"RECOVERY","dayName":"Friday","type":"RECOVERY","desc":"Recovery Run — keep HR under 130","pace":"13:00+/mi","hr":"Z1: 103–123","dist":"2 mi"},{"date":"2026-05-16","week":2,"block":"RECOVERY","dayName":"Saturday","type":"EASY","desc":"Easy Long Run — post-race first longer effort","pace":"13:00–14:00/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-05-17","week":2,"block":"RECOVERY","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A","pace":"—","hr":"—","dist":"—"},{"date":"2026-05-18","week":3,"block":"BASE BUILD","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:36–12:35/mi","hr":"Z2: 123–144","dist":"3–4 mi"},{"date":"2026-05-19","week":3,"block":"BASE BUILD","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-05-20","week":3,"block":"BASE BUILD","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-05-21","week":3,"block":"BASE BUILD","dayName":"Thursday","type":"EASY","desc":"Easy Run","pace":"11:36–12:35/mi","hr":"Z2: 123–144","dist":"4 mi"},{"date":"2026-05-22","week":3,"block":"BASE BUILD","dayName":"Friday","type":"EASY","desc":"Easy + Strides — 3 mi easy + 4×20s strides (~8:30 effort)","pace":"11:36–12:35/mi (strides ~8:30)","hr":"Z2 + Z5 bursts","dist":"3 mi"},{"date":"2026-05-23","week":3,"block":"BASE BUILD","dayName":"Saturday","type":"LONG","desc":"Long Run — stay conversational","pace":"11:45–12:35/mi","hr":"Z2: 123–144","dist":"5–6 mi"},{"date":"2026-05-24","week":3,"block":"BASE BUILD","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A","pace":"—","hr":"—","dist":"—"},{"date":"2026-05-25","week":4,"block":"BASE BUILD","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:36–12:35/mi","hr":"Z2: 123–144","dist":"3–4 mi"},{"date":"2026-05-26","week":4,"block":"BASE BUILD","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-05-27","week":4,"block":"BASE BUILD","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-05-28","week":4,"block":"BASE BUILD","dayName":"Thursday","type":"EASY","desc":"Easy Run","pace":"11:36–12:35/mi","hr":"Z2: 123–144","dist":"4 mi"},{"date":"2026-05-29","week":4,"block":"BASE BUILD","dayName":"Friday","type":"EASY","desc":"Easy + Strides — 3 mi easy + 4×20s strides (~8:30 effort)","pace":"11:36–12:35/mi (strides ~8:30)","hr":"Z2 + Z5 bursts","dist":"3 mi"},{"date":"2026-05-30","week":4,"block":"BASE BUILD","dayName":"Saturday","type":"LONG","desc":"Long Run — stay conversational","pace":"11:45–12:35/mi","hr":"Z2: 123–144","dist":"5–6 mi"},{"date":"2026-05-31","week":4,"block":"BASE BUILD","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A","pace":"—","hr":"—","dist":"—"},{"date":"2026-06-01","week":5,"block":"BASE BUILD","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:36–12:35/mi","hr":"Z2: 123–144","dist":"4 mi"},{"date":"2026-06-02","week":5,"block":"BASE BUILD","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-06-03","week":5,"block":"BASE BUILD","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-06-04","week":5,"block":"BASE BUILD","dayName":"Thursday","type":"EASY","desc":"Fartlek — 4 mi easy + 4×1 min pickups","pace":"11:36–12:35/mi (pickups: 9:31–9:45)","hr":"Z2 + Z4 surges","dist":"4 mi"},{"date":"2026-06-05","week":5,"block":"BASE BUILD","dayName":"Friday","type":"TEMPO","desc":"Tempo Run — 1 mi easy + 2 mi tempo + 1 mi easy","pace":"9:31–9:45/mi","hr":"Z4: 164–185","dist":"4 mi"},{"date":"2026-06-06","week":5,"block":"BASE BUILD","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:45–12:35/mi","hr":"Z2: 123–144","dist":"6–7 mi"},{"date":"2026-06-07","week":5,"block":"BASE BUILD","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C (intro)","pace":"—","hr":"—","dist":"—"},{"date":"2026-06-08","week":6,"block":"BASE BUILD","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:36–12:35/mi","hr":"Z2: 123–144","dist":"4 mi"},{"date":"2026-06-09","week":6,"block":"BASE BUILD","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-06-10","week":6,"block":"BASE BUILD","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-06-11","week":6,"block":"BASE BUILD","dayName":"Thursday","type":"EASY","desc":"Fartlek — 4 mi easy + 4×1 min pickups","pace":"11:36–12:35/mi (pickups: 9:31–9:45)","hr":"Z2 + Z4 surges","dist":"4 mi"},{"date":"2026-06-12","week":6,"block":"BASE BUILD","dayName":"Friday","type":"TEMPO","desc":"Tempo Run — 1 mi easy + 2 mi tempo + 1 mi easy","pace":"9:31–9:45/mi","hr":"Z4: 164–185","dist":"4 mi"},{"date":"2026-06-13","week":6,"block":"BASE BUILD","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:45–12:35/mi","hr":"Z2: 123–144","dist":"6–7 mi"},{"date":"2026-06-14","week":6,"block":"BASE BUILD","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C (intro)","pace":"—","hr":"—","dist":"—"},{"date":"2026-06-15","week":7,"block":"BASE BUILD","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:36–12:35/mi","hr":"Z2: 123–144","dist":"4 mi"},{"date":"2026-06-16","week":7,"block":"BASE BUILD","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-06-17","week":7,"block":"BASE BUILD","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-06-18","week":7,"block":"BASE BUILD","dayName":"Thursday","type":"EASY","desc":"Fartlek — 4 mi easy + 4×1 min pickups","pace":"11:36–12:35/mi (pickups: 9:31–9:45)","hr":"Z2 + Z4 surges","dist":"4 mi"},{"date":"2026-06-19","week":7,"block":"BASE BUILD","dayName":"Friday","type":"TEMPO","desc":"Tempo Run — 1 mi easy + 2 mi tempo + 1 mi easy","pace":"9:31–9:45/mi","hr":"Z4: 164–185","dist":"4 mi"},{"date":"2026-06-20","week":7,"block":"BASE BUILD","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:45–12:35/mi","hr":"Z2: 123–144","dist":"6–7 mi"},{"date":"2026-06-21","week":7,"block":"BASE BUILD","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C (intro)","pace":"—","hr":"—","dist":"—"},{"date":"2026-06-22","week":8,"block":"SPEED INTRO","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:20–12:10/mi","hr":"Z2: 123–144","dist":"4 mi"},{"date":"2026-06-23","week":8,"block":"SPEED INTRO","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-06-24","week":8,"block":"SPEED INTRO","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-06-25","week":8,"block":"SPEED INTRO","dayName":"Thursday","type":"INTERVALS","desc":"Track: 400m Intervals — 1 mi WU + 6×400m (400m jog) + 1 mi CD","pace":"Reps: 8:58–9:10/mi","hr":"Z5: 185+","dist":"~4.5 mi"},{"date":"2026-06-26","week":8,"block":"SPEED INTRO","dayName":"Friday","type":"TEMPO","desc":"Tempo Run — 1 mi easy + 3 mi tempo + 1 mi easy","pace":"9:15–9:30/mi","hr":"Z4: 164–185","dist":"5 mi"},{"date":"2026-06-27","week":8,"block":"SPEED INTRO","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:30–12:15/mi","hr":"Z2: 123–144","dist":"7–8 mi"},{"date":"2026-06-28","week":8,"block":"SPEED INTRO","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C","pace":"—","hr":"—","dist":"—"},{"date":"2026-06-29","week":9,"block":"SPEED INTRO","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:20–12:10/mi","hr":"Z2: 123–144","dist":"4 mi"},{"date":"2026-06-30","week":9,"block":"SPEED INTRO","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-01","week":9,"block":"SPEED INTRO","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-02","week":9,"block":"SPEED INTRO","dayName":"Thursday","type":"INTERVALS","desc":"Track: 400m Intervals — 1 mi WU + 6×400m (400m jog) + 1 mi CD","pace":"Reps: 8:58–9:10/mi","hr":"Z5: 185+","dist":"~4.5 mi"},{"date":"2026-07-03","week":9,"block":"SPEED INTRO","dayName":"Friday","type":"TEMPO","desc":"Tempo Run — 1 mi easy + 3 mi tempo + 1 mi easy","pace":"9:15–9:30/mi","hr":"Z4: 164–185","dist":"5 mi"},{"date":"2026-07-04","week":9,"block":"SPEED INTRO","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:30–12:15/mi","hr":"Z2: 123–144","dist":"7–8 mi"},{"date":"2026-07-05","week":9,"block":"SPEED INTRO","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-06","week":10,"block":"SPEED INTRO","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:20–12:10/mi","hr":"Z2: 123–144","dist":"4 mi"},{"date":"2026-07-07","week":10,"block":"SPEED INTRO","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-08","week":10,"block":"SPEED INTRO","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-09","week":10,"block":"SPEED INTRO","dayName":"Thursday","type":"INTERVALS","desc":"Track: 400m Intervals — 1 mi WU + 6×400m (400m jog) + 1 mi CD","pace":"Reps: 8:58–9:10/mi","hr":"Z5: 185+","dist":"~4.5 mi"},{"date":"2026-07-10","week":10,"block":"SPEED INTRO","dayName":"Friday","type":"TEMPO","desc":"Tempo Run — 1 mi easy + 3 mi tempo + 1 mi easy","pace":"9:15–9:30/mi","hr":"Z4: 164–185","dist":"5 mi"},{"date":"2026-07-11","week":10,"block":"SPEED INTRO","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:30–12:15/mi","hr":"Z2: 123–144","dist":"7–8 mi"},{"date":"2026-07-12","week":10,"block":"SPEED INTRO","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-13","week":11,"block":"SPEED INTRO","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:20–12:10/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-07-14","week":11,"block":"SPEED INTRO","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-15","week":11,"block":"SPEED INTRO","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-16","week":11,"block":"SPEED INTRO","dayName":"Thursday","type":"INTERVALS","desc":"Track: 400m Intervals — 1 mi WU + 8×400m (90s jog) + 1 mi CD","pace":"Reps: 8:58–9:10/mi","hr":"Z5: 185+","dist":"~5 mi"},{"date":"2026-07-17","week":11,"block":"SPEED INTRO","dayName":"Friday","type":"TEMPO","desc":"Tempo Run — 1 mi easy + 3.5 mi tempo + 1 mi easy","pace":"9:15–9:30/mi","hr":"Z4: 164–185","dist":"5.5 mi"},{"date":"2026-07-18","week":11,"block":"SPEED INTRO","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:30–12:15/mi","hr":"Z2: 123–144","dist":"8–9 mi"},{"date":"2026-07-19","week":11,"block":"SPEED INTRO","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-20","week":12,"block":"SPEED INTRO","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:20–12:10/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-07-21","week":12,"block":"SPEED INTRO","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-22","week":12,"block":"SPEED INTRO","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-23","week":12,"block":"SPEED INTRO","dayName":"Thursday","type":"INTERVALS","desc":"Track: 400m Intervals — 1 mi WU + 8×400m (90s jog) + 1 mi CD","pace":"Reps: 8:58–9:10/mi","hr":"Z5: 185+","dist":"~5 mi"},{"date":"2026-07-24","week":12,"block":"SPEED INTRO","dayName":"Friday","type":"TEMPO","desc":"Tempo Run — 1 mi easy + 3.5 mi tempo + 1 mi easy","pace":"9:15–9:30/mi","hr":"Z4: 164–185","dist":"5.5 mi"},{"date":"2026-07-25","week":12,"block":"SPEED INTRO","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:30–12:15/mi","hr":"Z2: 123–144","dist":"8–9 mi"},{"date":"2026-07-26","week":12,"block":"SPEED INTRO","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-27","week":13,"block":"SPEED INTRO","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:20–12:10/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-07-28","week":13,"block":"SPEED INTRO","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-29","week":13,"block":"SPEED INTRO","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-07-30","week":13,"block":"SPEED INTRO","dayName":"Thursday","type":"INTERVALS","desc":"Track: 400m Intervals — 1 mi WU + 8×400m (90s jog) + 1 mi CD","pace":"Reps: 8:58–9:10/mi","hr":"Z5: 185+","dist":"~5 mi"},{"date":"2026-07-31","week":13,"block":"SPEED INTRO","dayName":"Friday","type":"TEMPO","desc":"Tempo Run — 1 mi easy + 3.5 mi tempo + 1 mi easy","pace":"9:15–9:30/mi","hr":"Z4: 164–185","dist":"5.5 mi"},{"date":"2026-08-01","week":13,"block":"SPEED INTRO","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:30–12:15/mi","hr":"Z2: 123–144","dist":"8–9 mi"},{"date":"2026-08-02","week":13,"block":"SPEED INTRO","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C","pace":"—","hr":"—","dist":"—"},{"date":"2026-08-03","week":14,"block":"SPEED INTRO","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:20–12:10/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-08-04","week":14,"block":"SPEED INTRO","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-08-05","week":14,"block":"SPEED INTRO","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-08-06","week":14,"block":"SPEED INTRO","dayName":"Thursday","type":"INTERVALS","desc":"Track: 400m Intervals — 1 mi WU + 8×400m (90s jog) + 1 mi CD","pace":"Reps: 8:58–9:10/mi","hr":"Z5: 185+","dist":"~5 mi"},{"date":"2026-08-07","week":14,"block":"SPEED INTRO","dayName":"Friday","type":"TEMPO","desc":"Tempo Run — 1 mi easy + 3.5 mi tempo + 1 mi easy","pace":"9:15–9:30/mi","hr":"Z4: 164–185","dist":"5.5 mi"},{"date":"2026-08-08","week":14,"block":"SPEED INTRO","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:30–12:15/mi","hr":"Z2: 123–144","dist":"8–9 mi"},{"date":"2026-08-09","week":14,"block":"SPEED INTRO","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C","pace":"—","hr":"—","dist":"—"},{"date":"2026-08-10","week":15,"block":"SPEED DEV","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-08-11","week":15,"block":"SPEED DEV","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-08-12","week":15,"block":"SPEED DEV","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-08-13","week":15,"block":"SPEED DEV","dayName":"Thursday","type":"INTERVALS","desc":"Mile Repeats — 1 mi WU + 3×1 mi (2 min rest) + 1 mi CD","pace":"Reps: 8:45–9:00/mi","hr":"Z5: 185+","dist":"~6 mi"},{"date":"2026-08-14","week":15,"block":"SPEED DEV","dayName":"Friday","type":"TEMPO","desc":"Cruise Intervals — 1 mi easy + 3×1 mi tempo (1 min rest) + 1 easy","pace":"9:00–9:20/mi","hr":"Z4: 164–185","dist":"6 mi"},{"date":"2026-08-15","week":15,"block":"SPEED DEV","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:15–12:00/mi","hr":"Z2: 123–144","dist":"9–10 mi"},{"date":"2026-08-16","week":15,"block":"SPEED DEV","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C","pace":"—","hr":"—","dist":"—"},{"date":"2026-08-17","week":16,"block":"SPEED DEV","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-08-18","week":16,"block":"SPEED DEV","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-08-19","week":16,"block":"SPEED DEV","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-08-20","week":16,"block":"SPEED DEV","dayName":"Thursday","type":"INTERVALS","desc":"Mile Repeats — 1 mi WU + 3×1 mi (2 min rest) + 1 mi CD","pace":"Reps: 8:45–9:00/mi","hr":"Z5: 185+","dist":"~6 mi"},{"date":"2026-08-21","week":16,"block":"SPEED DEV","dayName":"Friday","type":"TEMPO","desc":"Cruise Intervals — 1 mi easy + 3×1 mi tempo (1 min rest) + 1 easy","pace":"9:00–9:20/mi","hr":"Z4: 164–185","dist":"6 mi"},{"date":"2026-08-22","week":16,"block":"SPEED DEV","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:15–12:00/mi","hr":"Z2: 123–144","dist":"9–10 mi"},{"date":"2026-08-23","week":16,"block":"SPEED DEV","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C","pace":"—","hr":"—","dist":"—"},{"date":"2026-08-24","week":17,"block":"SPEED DEV","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-08-25","week":17,"block":"SPEED DEV","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-08-26","week":17,"block":"SPEED DEV","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-08-27","week":17,"block":"SPEED DEV","dayName":"Thursday","type":"INTERVALS","desc":"Mile Repeats — 1 mi WU + 3×1 mi (2 min rest) + 1 mi CD","pace":"Reps: 8:45–9:00/mi","hr":"Z5: 185+","dist":"~6 mi"},{"date":"2026-08-28","week":17,"block":"SPEED DEV","dayName":"Friday","type":"TEMPO","desc":"Cruise Intervals — 1 mi easy + 3×1 mi tempo (1 min rest) + 1 easy","pace":"9:00–9:20/mi","hr":"Z4: 164–185","dist":"6 mi"},{"date":"2026-08-29","week":17,"block":"SPEED DEV","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:15–12:00/mi","hr":"Z2: 123–144","dist":"9–10 mi"},{"date":"2026-08-30","week":17,"block":"SPEED DEV","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C","pace":"—","hr":"—","dist":"—"},{"date":"2026-08-31","week":18,"block":"SPEED DEV","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-09-01","week":18,"block":"SPEED DEV","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-09-02","week":18,"block":"SPEED DEV","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-09-03","week":18,"block":"SPEED DEV","dayName":"Thursday","type":"INTERVALS","desc":"Mile Repeats — 1 mi WU + 3×1 mi (2 min rest) + 1 mi CD","pace":"Reps: 8:45–9:00/mi","hr":"Z5: 185+","dist":"~6 mi"},{"date":"2026-09-04","week":18,"block":"SPEED DEV","dayName":"Friday","type":"TEMPO","desc":"Cruise Intervals — 1 mi easy + 3×1 mi tempo (1 min rest) + 1 easy","pace":"9:00–9:20/mi","hr":"Z4: 164–185","dist":"6 mi"},{"date":"2026-09-05","week":18,"block":"SPEED DEV","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:15–12:00/mi","hr":"Z2: 123–144","dist":"9–10 mi"},{"date":"2026-09-06","week":18,"block":"SPEED DEV","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A + C","pace":"—","hr":"—","dist":"—"},{"date":"2026-09-07","week":19,"block":"SPEED DEV","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-09-08","week":19,"block":"SPEED DEV","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-09-09","week":19,"block":"SPEED DEV","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-09-10","week":19,"block":"SPEED DEV","dayName":"Thursday","type":"INTERVALS","desc":"Mile Repeats — 1 mi WU + 4×1 mi (90s rest) + 1 mi CD","pace":"Reps: 8:45–9:00/mi","hr":"Z5: 185+","dist":"~7 mi"},{"date":"2026-09-11","week":19,"block":"SPEED DEV","dayName":"Friday","type":"TEMPO","desc":"Threshold Run — 1 mi easy + 5 mi tempo + 1 mi easy","pace":"9:00–9:20/mi","hr":"Z4: 164–185","dist":"7 mi"},{"date":"2026-09-12","week":19,"block":"SPEED DEV","dayName":"Saturday","type":"LONG","desc":"Long Run (10 mi cap)","pace":"11:15–12:00/mi","hr":"Z2: 123–144","dist":"10 mi"},{"date":"2026-09-13","week":19,"block":"SPEED DEV","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A (mobility focus)","pace":"—","hr":"—","dist":"—"},{"date":"2026-09-14","week":20,"block":"SPEED DEV","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-09-15","week":20,"block":"SPEED DEV","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-09-16","week":20,"block":"SPEED DEV","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-09-17","week":20,"block":"SPEED DEV","dayName":"Thursday","type":"INTERVALS","desc":"Mile Repeats — 1 mi WU + 4×1 mi (90s rest) + 1 mi CD","pace":"Reps: 8:45–9:00/mi","hr":"Z5: 185+","dist":"~7 mi"},{"date":"2026-09-18","week":20,"block":"SPEED DEV","dayName":"Friday","type":"TEMPO","desc":"Threshold Run — 1 mi easy + 5 mi tempo + 1 mi easy","pace":"9:00–9:20/mi","hr":"Z4: 164–185","dist":"7 mi"},{"date":"2026-09-19","week":20,"block":"SPEED DEV","dayName":"Saturday","type":"LONG","desc":"Long Run (10 mi cap)","pace":"11:15–12:00/mi","hr":"Z2: 123–144","dist":"10 mi"},{"date":"2026-09-20","week":20,"block":"SPEED DEV","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A (mobility focus)","pace":"—","hr":"—","dist":"—"},{"date":"2026-09-21","week":21,"block":"SPEED DEV","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-09-22","week":21,"block":"SPEED DEV","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B","pace":"—","hr":"—","dist":"—"},{"date":"2026-09-23","week":21,"block":"SPEED DEV","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-09-24","week":21,"block":"SPEED DEV","dayName":"Thursday","type":"INTERVALS","desc":"Mile Repeats — 1 mi WU + 4×1 mi (90s rest) + 1 mi CD","pace":"Reps: 8:45–9:00/mi","hr":"Z5: 185+","dist":"~7 mi"},{"date":"2026-09-25","week":21,"block":"SPEED DEV","dayName":"Friday","type":"TEMPO","desc":"Threshold Run — 1 mi easy + 5 mi tempo + 1 mi easy","pace":"9:00–9:20/mi","hr":"Z4: 164–185","dist":"7 mi"},{"date":"2026-09-26","week":21,"block":"SPEED DEV","dayName":"Saturday","type":"LONG","desc":"Long Run (10 mi cap)","pace":"11:15–12:00/mi","hr":"Z2: 123–144","dist":"10 mi"},{"date":"2026-09-27","week":21,"block":"SPEED DEV","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A (mobility focus)","pace":"—","hr":"—","dist":"—"},{"date":"2026-09-28","week":22,"block":"RACE PREP","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-09-29","week":22,"block":"RACE PREP","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B (light)","pace":"—","hr":"—","dist":"—"},{"date":"2026-09-30","week":22,"block":"RACE PREP","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-10-01","week":22,"block":"RACE PREP","dayName":"Thursday","type":"INTERVALS","desc":"Race Pace Intervals — 1 WU + 5×1 mi @ sub-10:00 + 1 CD","pace":"Reps: 8:30–8:58/mi","hr":"Z4-5","dist":"~8 mi"},{"date":"2026-10-02","week":22,"block":"RACE PREP","dayName":"Friday","type":"TEMPO","desc":"Race Pace Tempo — 1 easy + 5 mi @ 9:45–10:00 + 1 easy","pace":"9:00–9:15/mi","hr":"Z4: 164–185","dist":"7 mi"},{"date":"2026-10-03","week":22,"block":"RACE PREP","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"10–11 mi"},{"date":"2026-10-04","week":22,"block":"RACE PREP","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A (light)","pace":"—","hr":"—","dist":"—"},{"date":"2026-10-05","week":23,"block":"RACE PREP","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-10-06","week":23,"block":"RACE PREP","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B (light)","pace":"—","hr":"—","dist":"—"},{"date":"2026-10-07","week":23,"block":"RACE PREP","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-10-08","week":23,"block":"RACE PREP","dayName":"Thursday","type":"INTERVALS","desc":"Race Pace Intervals — 1 WU + 5×1 mi @ sub-10:00 + 1 CD","pace":"Reps: 8:30–8:58/mi","hr":"Z4-5","dist":"~8 mi"},{"date":"2026-10-09","week":23,"block":"RACE PREP","dayName":"Friday","type":"TEMPO","desc":"Race Pace Tempo — 1 easy + 5 mi @ 9:45–10:00 + 1 easy","pace":"9:00–9:15/mi","hr":"Z4: 164–185","dist":"7 mi"},{"date":"2026-10-10","week":23,"block":"RACE PREP","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"10–11 mi"},{"date":"2026-10-11","week":23,"block":"RACE PREP","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A (light)","pace":"—","hr":"—","dist":"—"},{"date":"2026-10-12","week":24,"block":"RACE PREP","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-10-13","week":24,"block":"RACE PREP","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B (light)","pace":"—","hr":"—","dist":"—"},{"date":"2026-10-14","week":24,"block":"RACE PREP","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-10-15","week":24,"block":"RACE PREP","dayName":"Thursday","type":"INTERVALS","desc":"Race Pace Intervals — 1 WU + 5×1 mi @ sub-10:00 + 1 CD","pace":"Reps: 8:30–8:58/mi","hr":"Z4-5","dist":"~8 mi"},{"date":"2026-10-16","week":24,"block":"RACE PREP","dayName":"Friday","type":"TEMPO","desc":"Race Pace Tempo — 1 easy + 5 mi @ 9:45–10:00 + 1 easy","pace":"9:00–9:15/mi","hr":"Z4: 164–185","dist":"7 mi"},{"date":"2026-10-17","week":24,"block":"RACE PREP","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"10–11 mi"},{"date":"2026-10-18","week":24,"block":"RACE PREP","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A (light)","pace":"—","hr":"—","dist":"—"},{"date":"2026-10-19","week":25,"block":"RACE PREP","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"5 mi"},{"date":"2026-10-20","week":25,"block":"RACE PREP","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B (light)","pace":"—","hr":"—","dist":"—"},{"date":"2026-10-21","week":25,"block":"RACE PREP","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-10-22","week":25,"block":"RACE PREP","dayName":"Thursday","type":"INTERVALS","desc":"Race Pace Intervals — 1 WU + 5×1 mi @ sub-10:00 + 1 CD","pace":"Reps: 8:30–8:58/mi","hr":"Z4-5","dist":"~8 mi"},{"date":"2026-10-23","week":25,"block":"RACE PREP","dayName":"Friday","type":"TEMPO","desc":"Race Pace Tempo — 1 easy + 5 mi @ 9:45–10:00 + 1 easy","pace":"9:00–9:15/mi","hr":"Z4: 164–185","dist":"7 mi"},{"date":"2026-10-24","week":25,"block":"RACE PREP","dayName":"Saturday","type":"LONG","desc":"Long Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"10–11 mi"},{"date":"2026-10-25","week":25,"block":"RACE PREP","dayName":"Sunday","type":"STRENGTH","desc":"Strength Day A (light)","pace":"—","hr":"—","dist":"—"},{"date":"2026-10-26","week":26,"block":"TAPER","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"4 mi"},{"date":"2026-10-27","week":26,"block":"TAPER","dayName":"Tuesday","type":"STRENGTH","desc":"Strength Day B (light)","pace":"—","hr":"—","dist":"—"},{"date":"2026-10-28","week":26,"block":"TAPER","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-10-29","week":26,"block":"TAPER","dayName":"Thursday","type":"INTERVALS","desc":"Sharpener — 1 WU + 4×800m @ goal effort (90s rest) + 1 CD","pace":"8:30–8:58/mi","hr":"Z4-5","dist":"~5 mi"},{"date":"2026-10-30","week":26,"block":"TAPER","dayName":"Friday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"3 mi"},{"date":"2026-10-31","week":26,"block":"TAPER","dayName":"Saturday","type":"LONG","desc":"Easy Long Run — last long effort, stay easy","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"8 mi"},{"date":"2026-11-01","week":26,"block":"TAPER","dayName":"Sunday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-11-02","week":27,"block":"TAPER","dayName":"Monday","type":"EASY","desc":"Easy Run","pace":"11:00–12:00/mi","hr":"Z2: 123–144","dist":"3 mi"},{"date":"2026-11-03","week":27,"block":"TAPER","dayName":"Tuesday","type":"RECOVERY","desc":"Shakeout + 4 strides","pace":"Easy","hr":"Z1-2","dist":"2 mi"},{"date":"2026-11-04","week":27,"block":"TAPER","dayName":"Wednesday","type":"REST","desc":"REST","pace":"—","hr":"—","dist":"—"},{"date":"2026-11-05","week":27,"block":"TAPER","dayName":"Thursday","type":"RECOVERY","desc":"Easy 20 min jog — shake legs, no effort","pace":"Easy","hr":"Z1-2","dist":"~2 mi"},{"date":"2026-11-06","week":27,"block":"TAPER","dayName":"Friday","type":"REST","desc":"REST — prep gear, hydrate, sleep early","pace":"—","hr":"—","dist":"—"},{"date":"2026-11-07","week":27,"block":"TAPER","dayName":"Saturday","type":"REST","desc":"RACE DAY — Richmond Half Marathon! Goal: Sub 10:00/mi","pace":"Goal: <10:00/mi","hr":"Z4: 164–185","dist":"13.1 mi"},{"date":"2026-11-08","week":27,"block":"TAPER","dayName":"Sunday","type":"REST","desc":"REST — celebrate!","pace":"—","hr":"—","dist":"—"}];
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+const RACE_DATE = new Date('2026-11-14');
+const typeClass = t => t.toLowerCase();
+let myChart = null; // Global to handle re-renders
+  
+function renderProgress() {
+  const canvas = document.getElementById('progressChart');
+  if (!canvas) return;
+
+  const stored = localStorage.getItem('strava_activities');
+  const activities = stored ? JSON.parse(stored) : [];
+
+  // All runs with HR, sorted oldest → newest, no slice cap
+  const threeMonthsAgo = new Date();
+  threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+  const allRuns = activities
+    .filter(act => act.type === 'Run' && act.has_heartrate && act.distance > 0 && new Date(act.start_date) >= threeMonthsAgo)
+    .map(act => {
+      const distMi = act.distance * 0.000621371;
+      const paceDecimal = (act.moving_time / 60) / distMi;
+      const d = new Date(act.start_date);
+      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      return {
+        label,
+        pace: parseFloat(paceDecimal.toFixed(2)),
+        hr: Math.round(act.average_heartrate),
+        ts: d.getTime()
+      };
+    })
+    .sort((a, b) => a.ts - b.ts);
+
+  if (allRuns.length < 3) {
+    document.getElementById('progressStats').innerHTML = `
+      <div style="text-align:center; color:var(--gray4); padding:40px; font-size:13px;">
+        Not enough Strava data found.<br>Make sure your runs have Heart Rate data.
+      </div>`;
+    return;
+  }
+
+  // Rolling average helper — window of N runs centred on each point
+  function rollingAvg(arr, win) {
+    return arr.map((_, i) => {
+      const half = Math.floor(win / 2);
+      const lo = Math.max(0, i - half);
+      const hi = Math.min(arr.length - 1, i + half);
+      const slice = arr.slice(lo, hi + 1);
+      return parseFloat((slice.reduce((s, v) => s + v, 0) / slice.length).toFixed(2));
+    });
+  }
+
+  // Use a 5-run rolling window — smooths noise without hiding real trends
+  const WINDOW = Math.min(5, Math.floor(allRuns.length / 2));
+  const smoothPace = rollingAvg(allRuns.map(r => r.pace), WINDOW);
+  const smoothHR   = rollingAvg(allRuns.map(r => r.hr),   WINDOW);
+
+  // Summary stats for the info cards below the chart
+  const first3  = allRuns.slice(0, Math.min(5, allRuns.length));
+  const last3   = allRuns.slice(-Math.min(5, allRuns.length));
+  const avgPaceEarly = (first3.reduce((s,r) => s + r.pace, 0) / first3.length).toFixed(2);
+  const avgPaceLate  = (last3.reduce((s,r)  => s + r.pace, 0) / last3.length).toFixed(2);
+  const avgHREarly   = Math.round(first3.reduce((s,r) => s + r.hr, 0) / first3.length);
+  const avgHRLate    = Math.round(last3.reduce((s,r)  => s + r.hr, 0) / last3.length);
+  const paceDelta    = avgPaceLate - avgPaceEarly; // negative = faster
+  const hrDelta      = avgHRLate - avgHREarly;     // negative = more efficient
+
+  function fmtPaceVal(dec) {
+    const m = Math.floor(dec), s = Math.round((dec - m) * 60);
+    return `${m}:${String(s).padStart(2,'0')}/mi`;
+  }
+
+  if (myChart) myChart.destroy();
+
+  // ── Summary stat cards ───────────────────────────────────────────────────
+  const totalMiles = allRuns.reduce((s, r) => {
+    const act = activities.find(a => new Date(a.start_date).getTime() === r.ts);
+    return s + (act ? act.distance * 0.000621371 : 0);
+  }, 0);
+
+  const bestPace  = Math.min(...allRuns.map(r => r.pace));
+  const recentAvgPace = (allRuns.slice(-5).reduce((s,r) => s+r.pace,0) / Math.min(5, allRuns.length));
+  const recentAvgHR   = Math.round(allRuns.slice(-5).reduce((s,r) => s+r.hr,0) / Math.min(5, allRuns.length));
+  const firstAvgHR    = Math.round(allRuns.slice(0,5).reduce((s,r) => s+r.hr,0) / Math.min(5, allRuns.length));
+
+  function statCard(label, value, sub, color) {
+    return `<div style="background:var(--gray1);border:1px solid var(--gray2);border-radius:12px;padding:10px 12px">
+      <div style="font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gray4);margin-bottom:4px">${label}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;line-height:1;color:${color || 'var(--white)'}">${value}</div>
+      ${sub ? `<div style="font-size:10px;color:var(--gray4);margin-top:3px">${sub}</div>` : ''}
+    </div>`;
+  }
+
+  const summaryEl = document.getElementById('progressSummary');
+  if (summaryEl) {
+    summaryEl.innerHTML =
+      statCard('Runs Tracked', allRuns.length, `${totalMiles.toFixed(0)} mi total`, 'var(--white)') +
+      statCard('Recent Pace', fmtPaceVal(recentAvgPace), '5-run avg', paceDelta < -0.15 ? 'var(--easy)' : paceDelta > 0.15 ? 'var(--intervals)' : 'var(--accent)') +
+      statCard('Best Pace', fmtPaceVal(bestPace), 'single run', 'var(--accent)') +
+      statCard('HR Efficiency', `${firstAvgHR}→${recentAvgHR}`, 'early vs recent', recentAvgHR < firstAvgHR ? 'var(--easy)' : recentAvgHR > firstAvgHR + 3 ? 'var(--intervals)' : 'var(--accent)');
+  }
+
+  myChart = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: allRuns.map(r => r.label),
+      datasets: [
+        {
+          label: 'Pace — raw',
+          data: allRuns.map(r => r.pace),
+          borderColor: 'rgba(232,255,71,0.2)',
+          backgroundColor: 'transparent',
+          yAxisID: 'yPace',
+          tension: 0.2,
+          pointRadius: 2,
+          pointHoverRadius: 4,
+          borderWidth: 1,
+          fill: false
+        },
+        {
+          label: `Pace — ${WINDOW}-run avg`,
+          data: smoothPace,
+          borderColor: '#e8ff47',
+          backgroundColor: 'rgba(232,255,71,0.08)',
+          yAxisID: 'yPace',
+          tension: 0.4,
+          pointRadius: 0,
+          borderWidth: 2.5,
+          fill: true
+        },
+        {
+          label: 'HR — raw',
+          data: allRuns.map(r => r.hr),
+          borderColor: 'rgba(74,222,128,0.2)',
+          backgroundColor: 'transparent',
+          yAxisID: 'yHR',
+          tension: 0.2,
+          pointRadius: 2,
+          pointHoverRadius: 4,
+          borderWidth: 1,
+          fill: false
+        },
+        {
+          label: `HR — ${WINDOW}-run avg`,
+          data: smoothHR,
+          borderColor: '#4ade80',
+          backgroundColor: 'transparent',
+          yAxisID: 'yHR',
+          tension: 0.4,
+          pointRadius: 0,
+          borderWidth: 2.5,
+          borderDash: [6, 3],
+          fill: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: {
+          ticks: {
+            color: '#666',
+            font: { size: 10 },
+            // Only label every Nth point so labels don't crowd
+            callback: function(val, i) {
+              const step = Math.max(1, Math.floor(allRuns.length / 10));
+              return i % step === 0 ? allRuns[i].label : '';
+            }
+          },
+          grid: { color: '#1e1e1e' }
+        },
+        yPace: {
+          reverse: true,
+          position: 'left',
+          ticks: {
+            color: '#888',
+            callback: v => { const m=Math.floor(v),s=Math.round((v-m)*60); return `${m}:${String(s).padStart(2,'0')}`; }
+          },
+          grid: { color: '#2a2a2a' }
+        },
+        yHR: {
+          position: 'right',
+          ticks: { color: '#888', callback: v => v + ' bpm' },
+          grid: { display: false }
+        }
+      },
+      plugins: {
+        legend: {
+          labels: {
+            color: '#aaa',
+            font: { family: 'DM Sans', size: 11 },
+            boxWidth: 20,
+            filter: item => !item.text.includes('raw') // hide raw series from legend
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const v = ctx.parsed.y;
+              if (ctx.dataset.yAxisID === 'yPace') {
+                const m=Math.floor(v),s=Math.round((v-m)*60);
+                return `${ctx.dataset.label}: ${m}:${String(s).padStart(2,'0')}/mi`;
+              }
+              return `${ctx.dataset.label}: ${Math.round(v)} bpm`;
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Trend summary cards below chart
+  const paceArrow  = paceDelta < -0.15 ? '↓ Faster' : paceDelta > 0.15 ? '↑ Slower' : '→ Steady';
+  const paceColor  = paceDelta < -0.15 ? 'var(--easy)' : paceDelta > 0.15 ? 'var(--intervals)' : 'var(--accent)';
+  const hrArrow    = hrDelta < -2 ? '↓ More efficient' : hrDelta > 2 ? '↑ Higher load' : '→ Steady';
+  const hrColor    = hrDelta < -2 ? 'var(--easy)' : hrDelta > 2 ? 'var(--intervals)' : 'var(--accent)';
+
+  document.getElementById('progressStats').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+      <div style="background:var(--gray1);border:1px solid var(--gray2);border-radius:12px;padding:12px 14px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gray4);margin-bottom:6px">Pace Trend</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${paceColor}">${paceArrow}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--gray4);margin-top:4px">
+          ${fmtPaceVal(parseFloat(avgPaceEarly))} → ${fmtPaceVal(parseFloat(avgPaceLate))}
+        </div>
+      </div>
+      <div style="background:var(--gray1);border:1px solid var(--gray2);border-radius:12px;padding:12px 14px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gray4);margin-bottom:6px">HR Trend</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${hrColor}">${hrArrow}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--gray4);margin-top:4px">
+          ${avgHREarly} bpm → ${avgHRLate} bpm
+        </div>
+      </div>
+      <div style="background:var(--gray1);border:1px solid var(--gray2);border-radius:12px;padding:12px 14px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gray4);margin-bottom:6px">Runs Tracked</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--white)">${allRuns.length}</div>
+      </div>
+      <div style="background:var(--gray1);border:1px solid var(--gray2);border-radius:12px;padding:12px 14px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gray4);margin-bottom:6px">Smoothing</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--white)">${WINDOW}-run</div>
+        <div style="font-size:10px;color:var(--gray4);margin-top:2px">rolling average</div>
+      </div>
+    </div>`;
+}
+  
+// --- HR Effort
+function getActualWorkload(days) {
+  const today = new Date();
+  const oneDay = 24 * 60 * 60 * 1000;
+  const maxHR = 206;
+  const restHR = 63;
+  const hrr = maxHR - restHR;
+
+  // We add a small baseline so chronic load never hits zero
+  const baseline = days * 0.5; 
+
+  const actualLoad = PLAN.filter(d => {
+    const diff = (today - new Date(d.date)) / oneDay;
+    return d.completed && d.actualHR && diff >= 0 && diff < days;
+  }).reduce((totalEffort, d) => {
+    // Intensity factor: non-linear but capped
+    const intensity = Math.pow((d.actualHR - restHR) / hrr, 1.5);
+    const volume = parseFloat(d.actualDistance) || 0;
+    return totalEffort + (volume * intensity);
+  }, 0);
+
+  return actualLoad + baseline;
+}
+
+function calculateReadiness() {
+  const acute = getActualWorkload(7);    
+  const chronic = getActualWorkload(28) / 4; 
+
+  const ratio = acute / chronic;
+
+  // Widened "Safe" window for post-race recovery
+  if (ratio >= 0.7 && ratio <= 1.6) return Math.floor(75 + (Math.random() * 10)); 
+  if (ratio > 1.6) return 55; // Genuinely overreaching
+  return Math.floor(60 + (ratio * 30)); // Under-training
+}
+// generates UI 
+function renderReadinessCard() {
+  const score = calculateReadiness();
+  let status, color, desc;
+
+  if (score >= 90) {
+    status = "PRIME";
+    color = "var(--accent)";
+    desc = "Heart rate variability and workload are optimal. Push today.";
+  } else if (score >= 75) {
+    status = "STEADY";
+    color = "var(--easy)";
+    desc = "Good recovery balance. Maintain your planned intensity.";
+  } else if (score >= 60) {
+    status = "FATIGUE";
+    color = "#ffcc00";
+    desc = "High relative effort recently. Keep heart rate in Zone 1-2.";
+  } else {
+    status = "RECOVERY REQUIRED";
+    color = "var(--accent2)";
+    desc = "Cardiovascular strain is high. Active recovery recommended.";
+  }
+
+  return `
+    <div class="readiness-card" style="background:var(--gray1); border-radius:16px; padding:20px; margin-bottom:24px; border:1px solid var(--gray2); position:relative; overflow:hidden;">
+      <div style="position:absolute; top:0; left:0; width:4px; height:100%; background:${color};"></div>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+          <div style="color:var(--gray4); font-size:10px; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:4px;">Physiological Readiness</div>
+          <div style="font-family:'Bebas Neue'; font-size:36px; color:${color}; line-height:1;">${status}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-family:'Bebas Neue'; font-size:48px; color:var(--white); line-height:0.8;">${score}</div>
+          <div style="color:var(--gray4); font-size:10px; margin-top:4px;">STAMINA INDEX</div>
+        </div>
+      </div>
+      <p style="margin-top:12px; color:var(--gray5); font-size:13px; line-height:1.4;">${desc}</p>
+    </div>
+  `;
+}
+
+// This forces the card to show your Karvonen zones instead of the old plan text
+function getZoneRange(label) {
+  if (!label) return '—';
+  // This cleans the label: e.g., "Z1-2: 103-144" becomes "Z1-2"
+  const cleanLabel = label.split(':')[0].toUpperCase().replace(/\s/g, '');
+  
+  const ranges = {
+    'Z1': '134–149',
+    'Z2': '149–163',
+    'Z1-2': '134–163',
+    'Z3': '163–177',
+    'Z4': '177–192',
+    'Z5': '192–206'
+  };
+  
+  return ranges[cleanLabel] || label; 
+}
+
+// Converts decimal pace (e.g. 8.5) to "8:30"
+function formatPace(paceDecimal) {
+  if (!paceDecimal || isNaN(paceDecimal)) return '—';
+  const min = Math.floor(paceDecimal);
+  const sec = Math.round((paceDecimal - min) * 60);
+  return `${min}:${String(sec).padStart(2, '0')}/mi`;
+}
+  
+// Function to determine which zone a heart rate falls into
+function getZoneFromHR(hr) {
+  if (hr >= 192) return 'Zone 5';
+  if (hr >= 177) return 'Zone 4';
+  if (hr >= 163) return 'Zone 3';
+  if (hr >= 149) return 'Zone 2';
+  if (hr >= 134) return 'Zone 1';
+  return 'Below Z1';
+}
+
+function renderStrength() {
+  const el = document.getElementById('view-strength');
+  if (!el) return;
+
+  const DAYS = [
+    {
+      id: 'A',
+      title: 'Day A — Lower Body + Core',
+      tag: 'Every Week',
+      tagColor: 'rgba(192,132,252,0.15)',
+      tagText: 'var(--strength)',
+      headerBg: 'rgba(192,132,252,0.12)',
+      when: 'Weeks 1–27 (Sunday after long run, or Friday)',
+      exercises: [
+        { icon: '🦵', name: 'Goblet Squat',            sets: '3 × 12',    tip: 'Hold bar at chest, sit back into heels. Keep chest tall.' },
+        { icon: '🏋️', name: 'Romanian Deadlift',       sets: '3 × 10',    tip: 'Hip hinge — push hips back, soft knee bend. Feel the hamstring stretch.' },
+        { icon: '🔥', name: 'Barbell Hip Thrust',       sets: '3 × 12',    tip: 'Drive through heels, squeeze glutes at top. Big power for running.' },
+        { icon: '🦶', name: 'Single-Leg Calf Raise',    sets: '3 × 15 ea', tip: 'Slow & controlled. Critical for Achilles + push-off strength.' },
+        { icon: '🔄', name: 'Side-Lying Clamshell',     sets: '3 × 15 ea', tip: 'Band optional. Targets hip abductors — protects IT band.' },
+        { icon: '💪', name: 'Dead Bug',                 sets: '3 × 10 ea', tip: 'Opposite arm + leg, keep lower back pressed to floor.' },
+        { icon: '⚡', name: 'Plank Hold',               sets: '3 × 45s',   tip: 'Squeeze everything. If form breaks, stop — quality over time.' },
+      ]
+    },
+    {
+      id: 'B',
+      title: 'Day B — Upper Body + Hip Stability',
+      tag: 'Every Week',
+      tagColor: 'rgba(192,132,252,0.15)',
+      tagText: 'var(--strength)',
+      headerBg: 'rgba(192,132,252,0.12)',
+      when: 'Weeks 1–27 (Tuesday)',
+      exercises: [
+        { icon: '💪', name: 'Push-Up',                  sets: '3 × 12',    tip: 'Full range. Elevate hands if needed. Progress to weighted vest.' },
+        { icon: '🏋️', name: 'Bent-Over Barbell Row',    sets: '3 × 10',    tip: 'Hinge at hips, pull to lower chest. Posture carryover to running.' },
+        { icon: '🦵', name: 'Reverse Lunge',            sets: '3 × 10 ea', tip: 'Step back, front shin vertical. More knee-friendly than forward lunge.' },
+        { icon: '🔥', name: 'Lateral Band Walk',        sets: '3 × 15 ea', tip: 'Mini-band above knees. Slow and controlled side steps.' },
+        { icon: '⚡', name: 'Pallof Press',             sets: '3 × 12 ea', tip: 'Anti-rotation core work. Use bar against something fixed or a band.' },
+        { icon: '🔄', name: 'Bird Dog',                 sets: '3 × 10 ea', tip: 'Opposite arm + leg, pause 2s at top. Builds lumbar stability.' },
+        { icon: '💪', name: 'Overhead Press',           sets: '3 × 10',    tip: 'Bar from shoulders, press overhead. Core stays braced throughout.' },
+      ]
+    },
+    {
+      id: 'C',
+      title: 'Day C — Power + Plyometrics',
+      tag: 'Starts Week 5',
+      tagColor: 'rgba(248,113,113,0.15)',
+      tagText: 'var(--intervals)',
+      headerBg: 'rgba(248,113,113,0.08)',
+      when: 'Weeks 5–27 (added to Sunday Day A session)',
+      exercises: [
+        { icon: '⚡', name: 'Box Step-Up (explosive)',   sets: '3 × 8 ea',  tip: 'Drive knee up at top. Use a sturdy chair or step (12–18 in).' },
+        { icon: '🦵', name: 'Jump Squat',               sets: '3 × 8',     tip: 'Land softly, absorb through hips. No knee cave on landing.' },
+        { icon: '🔥', name: 'Skater Bounds',            sets: '3 × 10 ea', tip: 'Lateral hop, single-leg landing. Great for hip strength + balance.' },
+        { icon: '🏃', name: 'A-Skip Drill',             sets: '3 × 20m',   tip: 'Exaggerated march with arm drive. Teaches run mechanics.' },
+        { icon: '⚡', name: 'Single-Leg Hop + Stick',   sets: '3 × 6 ea',  tip: 'Hop forward, stick landing 2s. Builds ankle/knee stability.' },
+        { icon: '💪', name: 'Medicine Ball Slam',       sets: '3 × 10',    tip: 'Substitute: explosive overhead press with bar. Full-body power.' },
+      ]
+    },
+  ];
+
+  const EQUIP = [
+    { icon: '✅', label: 'You have', items: '45 lb barbell — covers all Day A + B exercises at current load' },
+    { icon: '💡', label: 'Recommended upgrade', items: 'Adjustable dumbbells 15–50 lb (~$150–200) — unlocks single-leg RDL, single-arm row, and progressive overload as you get stronger' },
+    { icon: '💡', label: 'Cheap add-on', items: 'Resistance bands (~$20) — lateral walks, clamshells, Pallof press variation' },
+    { icon: '📦', label: 'Optional', items: 'Weight vest (~$60) — makes push-ups and step-ups more challenging without extra equipment' },
+  ];
+
+  let html = `
+    <h2 style="font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:1px;color:var(--strength);margin-bottom:4px">Strength Plan</h2>
+    <p style="font-size:12px;color:var(--gray4);margin-bottom:16px;line-height:1.6">3 days per week — supports running, prevents injury, builds speed. Tap any exercise for coaching tips.</p>
+
+    <div class="strength-note">
+      <strong>Why strength matters for pace:</strong> Hip thrust, single-leg calf raises, and plyometrics (Day C) are the three highest-return exercises for running economy. Getting stronger here translates directly to your sub-10:00 goal.
+    </div>`;
+
+  DAYS.forEach(day => {
+    html += `
+    <div class="strength-day-card">
+      <div class="strength-day-header" style="background:${day.headerBg}">
+        <div class="strength-day-title">${day.title}</div>
+        <div class="strength-day-tag" style="background:${day.tagColor};color:${day.tagText}">${day.tag}</div>
+      </div>
+      <div style="padding:6px 16px 8px;border-bottom:1px solid var(--gray2)">
+        <span style="font-size:10px;color:var(--gray4);font-weight:600;letter-spacing:0.5px;text-transform:uppercase">When: </span>
+        <span style="font-size:11px;color:var(--gray5)">${day.when}</span>
+      </div>`;
+
+    day.exercises.forEach(ex => {
+      html += `
+      <div class="strength-exercise-row">
+        <div class="se-icon">${ex.icon}</div>
+        <div class="se-body">
+          <div class="se-name">${ex.name}</div>
+          <div class="se-tip">${ex.tip}</div>
+        </div>
+        <div class="se-sets">${ex.sets}</div>
+      </div>`;
+    });
+
+    html += `</div>`;
+  });
+
+  // Equipment section
+  html += `
+    <div style="margin-top:8px">
+      <div class="section-label" style="padding:0">Equipment</div>
+      <div style="background:var(--gray1);border-radius:14px;border:1px solid var(--gray2);overflow:hidden">`;
+
+  EQUIP.forEach((e, i) => {
+    html += `
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 16px;${i > 0 ? 'border-top:1px solid var(--gray2)' : ''}">
+          <div style="font-size:18px;flex-shrink:0;padding-top:1px">${e.icon}</div>
+          <div>
+            <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gray4);margin-bottom:3px">${e.label}</div>
+            <div style="font-size:12px;color:var(--gray5);line-height:1.5">${e.items}</div>
+          </div>
+        </div>`;
+  });
+
+  html += `</div></div>`;
+
+  el.innerHTML = html;
+}
+
+function renderZones() {
+  const el = document.getElementById('view-zones');
+  el.innerHTML = `
+    <div style="padding: 20px;">
+      <h2 style="font-family:'Bebas Neue'; color:var(--accent); font-size:32px;">MY FITNESS DATA</h2>
+      <p style="color:var(--gray4); margin-bottom:20px;">Based on Karvonen Formula (MHR: 206, RHR: 63)</p>
+      
+      <div style="background:var(--gray1); border:1px solid var(--gray2); padding:15px; border-radius:12px; margin-bottom:20px;">
+        <div style="color:var(--gray4); font-size:12px;">ESTIMATED VO2 MAX</div>
+        <div style="font-family:'Bebas Neue'; font-size:42px; color:var(--white);">50.0</div>
+      </div>
+
+      <h3 style="font-family:'Bebas Neue'; margin-bottom:10px;">HEART RATE ZONES</h3>
+      <div class="strava-help">
+        <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--gray2); color:var(--easy);"><span>Zone 2 (Easy)</span> <span>149 - 163 bpm</span></div>
+        <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--gray2); color:var(--tempo);"><span>Zone 3 (Tempo)</span> <span>163 - 177 bpm</span></div>
+        <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--gray2); color:var(--intervals);"><span>Zone 4 (Threshold)</span> <span>177 - 192 bpm</span></div>
+        <div style="display:flex; justify-content:space-between; padding:10px 0; color:var(--accent2);"><span>Zone 5 (Max)</span> <span>192 - 206 bpm</span></div>
+      </div>
+    </div>
+  `;
+}
+
+  
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function getDay(dateStr) {
+  return PLAN.find(d => d.date === dateStr);
+}
+
+function daysToRace() {
+  const now = new Date(); now.setHours(0,0,0,0);
+  return Math.ceil((RACE_DATE - now) / 86400000);
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function workoutCard(day) {
+  if (!day) return '';
+  const tc = typeClass(day.type);
+  const isDone = day.completed === true;
+
+  return `
+    <div class="workout-card ${isDone ? 'completed' : ''}">
+      <div class="workout-card-header bg-${tc}">
+        <div class="workout-type-pill pill-${tc}">${day.type.toUpperCase()}</div>
+        <div class="workout-title">${day.desc || day.type}</div>
+        ${isDone ? '<div class="status-badge done">DONE</div>' : ''}
+      </div>
+      
+      <div class="workout-stats" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="stat-box">
+          <div class="stat-label">Distance (Plan/Act)</div>
+          <div class="stat-value">${day.dist || '—'} / <span style="color:var(--accent)">${isDone ? day.actualDistance : '—'}</span></div>
+        </div>
+        
+        <div class="stat-box">
+          <div class="stat-label">Pace (Tgt/Act)</div>
+          <div class="stat-value">
+            ${day.pace || '—'} / <span style="color:var(--accent)">${isDone ? formatPace(day.actualPace) : '—'}</span>
+          </div>
+        </div>
+
+       <div class="stat-box">
+         <div class="stat-label">Zone (${day.hr ? day.hr.split(':')[0] : '—'})</div>
+           <div class="stat-value" style="font-size: 13px;">
+             ${getZoneRange(day.hr)}
+           </div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Avg Heartrate</div>
+          <div class="stat-value">${isDone && day.actualHR ? day.actualHR + ' bpm' : '—'}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ── State ───────────────────────────────────────────────────────────────────
+let currentWeek = 1;
+let stravaToken = localStorage.getItem('strava_token') || '';
+let stravaActivities = JSON.parse(localStorage.getItem('strava_activities') || '[]');
+
+// ── View: Today ─────────────────────────────────────────────────────────────
+function renderToday() {
+  const today = todayStr();
+  const day = getDay(today);
+
+  const isDone = day && day.completed === true;
+  
+  const el = document.getElementById('view-today');
+  if (!el) return; // Exit if the container doesn't exist
+
+  // 1. Safe Update for Countdown
+  const raceEl = document.getElementById('days-to-race');
+  if (raceEl) {
+    raceEl.textContent = daysToRace();
+  }
+
+  let html = '<div class="today-hero">';
+  html += renderReadinessCard();
+
+  const d = new Date(today + 'T00:00:00');
+  const dayNum = d.getDate();
+  const dayName = d.toLocaleDateString('en-US', { weekday: 'long' });
+  const monthName = d.toLocaleDateString('en-US', { month: 'long' });
+
+  html += `<div class="today-meta">
+    <div class="today-date">${dayNum} ${monthName.toUpperCase()}</div>
+    <div class="today-dayname">${dayName}</div>
+  </div>`;
+
+  if (day) {
+    const tc = typeClass(day.type);
+    html += `<div class="week-block-badge">
+      <span class="dot dot-${tc}"></span>
+      Week ${day.week} · ${day.block}
+    </div></div>`;
+    // Using workoutCard helper
+    html += workoutCard(day);
+  } else {
+    html += `<div class="week-block-badge"><span class="dot" style="background:#888"></span>Off Plan</div></div>
+    <div class="workout-card ${isDone ? 'completed' : ''}">
+      <div class="workout-card-header bg-rest">
+        <div class="workout-type-pill pill-rest">—</div>
+        <div class="workout-title">No workout scheduled today</div>
+      </div>
+    </div>`;
+  }
+
+  // 2. Upcoming 10 days strip
+  html += '<div class="upcoming-strip">';
+  for (let i = 0; i < 10; i++) {
+    const dd = new Date(today + 'T00:00:00');
+    dd.setDate(dd.getDate() + i);
+    const ds = `${dd.getFullYear()}-${String(dd.getMonth()+1).padStart(2,'0')}-${String(dd.getDate()).padStart(2,'0')}`;
+    const pd = getDay(ds);
+    const tc = pd ? typeClass(pd.type) : 'rest';
+    const dn = dd.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+    html += `<div class="upcoming-day${i===0?' today-marker':''}">
+      <div class="ud-name">${dn}</div>
+      <div class="ud-num">${dd.getDate()}</div>
+      <div class="ud-dot dot-${tc}"></div>
+    </div>`;
+  }
+  html += '</div>';
+
+  // 3. Strava Activity
+  html += '<div class="strava-section">';
+  html += '<div class="section-label">Recent Activity</div>';
+  
+  // FIX: Read from localStorage if the window variable isn't set yet
+  const storedActivities = localStorage.getItem('strava_activities');
+  const activities = window.stravaActivities || (storedActivities ? JSON.parse(storedActivities) : []);
+  
+  if (activities && activities.length > 0) {
+    const latest = activities[0];
+    const distMi = (latest.distance * 0.000621371).toFixed(1);
+    const paceS = latest.moving_time / (latest.distance * 0.000621371);
+    const paceDecimal = (latest.moving_time / 60) / (latest.distance * 0.000621371);
+    const paceMin = Math.floor(paceS / 60);
+    const paceSec = Math.round(paceS % 60);
+
+    const actDate = latest.start_date ? latest.start_date.slice(0, 10) : today;
+    const avgHR = latest.has_heartrate ? Math.round(latest.average_heartrate) : null;
+    const canLog = day && !day.completed;
+    
+    html += `
+    <div class="strava-activity">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="strava-logo">⚡</div>
+        <div class="strava-info">
+          <div class="strava-name">${latest.name}</div>
+          <div class="strava-sub">${distMi} mi · ${paceMin}:${String(paceSec).padStart(2,'0')}/mi ${avgHR ? '· ' + avgHR + ' bpm' : ''}</div>
+        </div>
+      </div>
+      ${canLog ?
+      `<button class="strava-log-btn" onclick="logStravaRun('${actDate}', ${distMi}, ${avgHR}, ${paceDecimal})">LOG RUN</button>` : 
+      `<div style="color:var(--easy); font-size:12px; font-weight:600; padding: 8px 12px;">✓ LOGGED</div>`
+    }
+    </div>
+    `;
+  } else {
+    // This part shows if NO activities are found in localStorage OR window
+    html += `<div class="strava-activity">
+      <div class="strava-logo" style="color:#fc4c02">⚡</div>
+      <div class="strava-info">
+        <div class="strava-name" style="color:#666">Strava not connected</div>
+        <div class="strava-sub">Tap Strava tab to connect</div>
+      </div>
+      <button class="strava-connect-btn" onclick="showView('strava')">Connect</button>
+    </div>`;
+  }
+  html += '</div>';
+
+  el.innerHTML = html;
+}
+// ── View: Week ───────────────────────────────────────────────────────────────
+function renderWeek(wk) {
+  const today = todayStr();
+  const weekDays = PLAN.filter(d => d.week === wk);
+  if (!weekDays.length) return;
+
+  const monday = weekDays[0];
+  const sunday = weekDays[6] || weekDays[weekDays.length-1];
+  const block = weekDays[0].block;
+
+  let html = `<div class="week-nav">
+    <button class="week-nav-btn" onclick="changeWeek(-1)">‹</button>
+    <div class="week-nav-label">
+      <div class="wn-week">Week ${wk}</div>
+      <div class="wn-block">${block}</div>
+      <div class="wn-dates">${formatDate(monday.date)} – ${formatDate(sunday.date)}</div>
+    </div>
+    <button class="week-nav-btn" onclick="changeWeek(1)">›</button>
+  </div>`;
+
+  weekDays.forEach(day => {
+    const tc = typeClass(day.type);
+    const isToday = day.date === today;
+    const isDone = day.completed === true;
+    const d = new Date(day.date + 'T00:00:00');
+
+    // Build actual stats line if the run was logged
+    let actualLine = '';
+    if (isDone && day.actualDistance) {
+      const paceFmt = day.actualPace ? formatPace(day.actualPace) : '—';
+      const hrFmt = day.actualHR ? day.actualHR + ' bpm' : '—';
+      actualLine = `<div class="wdr-meta" style="color:var(--easy);margin-top:4px">
+        ✓ ${day.actualDistance} mi · ${paceFmt} · ${hrFmt}
+      </div>`;
+    }
+
+    // Row border: accent for today, green for completed, default otherwise
+    const rowClass = isToday ? ' today-row' : (isDone ? ' done-row' : '');
+
+    html += `<div class="week-day-row${rowClass}">
+      <div class="week-day-row-inner">
+        <div class="wdr-date">
+          <div class="wdr-dayname">${day.dayName.slice(0,3).toUpperCase()}</div>
+          <div class="wdr-num" style="${isDone ? 'color:var(--easy)' : ''}">${d.getDate()}</div>
+        </div>
+        <div class="wdr-type-dot dot-${tc}" style="${isDone ? 'outline:2px solid var(--easy);outline-offset:2px;border-radius:50%' : ''}"></div>
+        <div class="wdr-info">
+          <div class="wdr-type">${day.type}${isDone ? ' <span style="color:var(--easy);font-size:9px">● DONE</span>' : ''}</div>
+          <div class="wdr-desc">${day.desc}</div>
+          ${day.dist !== '—' && !isDone ? `<div class="wdr-meta">${day.dist} · ${day.pace} · ${day.hr}</div>` : ''}
+          ${actualLine}
+        </div>
+        ${isDone ? `<div style="font-size:18px;padding-right:4px">✓</div>` : ''}
+      </div>
+    </div>`;
+  });
+
+  document.getElementById('view-week').innerHTML = html;
+}
+
+function changeWeek(delta) {
+  const newWk = Math.max(1, Math.min(27, currentWeek + delta));
+  currentWeek = newWk;
+  renderWeek(newWk);
+}
+
+// ── View: Schedule ──────────────────────────────────────────────────────────
+function renderSchedule() {
+  const today = todayStr();
+  const DAY_ABBR = ['M','T','W','T','F','S','S'];
+  const BLOCKS = [
+    {name:'RECOVERY', weeks:[1,2]},
+    {name:'BASE BUILD', weeks:[3,4,5,6,7]},
+    {name:'SPEED INTRO', weeks:[8,9,10,11,12,13,14]},
+    {name:'SPEED DEV', weeks:[15,16,17,18,19,20,21]},
+    {name:'RACE PREP', weeks:[22,23,24,25]},
+    {name:'TAPER', weeks:[26,27]},
+  ];
+
+  let html = '';
+  // Header row
+  html += `<div class="schedule-week-row" style="border-bottom:2px solid #333">
+    <div class="swl" style="color:#888;font-size:9px">WK</div>
+    ${DAY_ABBR.map(d => `<div style="font-size:9px;font-weight:700;color:#666;text-align:center">${d}</div>`).join('')}
+  </div>`;
+
+  BLOCKS.forEach(block => {
+    html += `<div class="schedule-block-header">${block.name}<span>${block.weeks[0]}–${block.weeks[block.weeks.length-1]}</span></div>`;
+    block.weeks.forEach(wk => {
+      const weekDays = PLAN.filter(d => d.week === wk);
+      const isCurrent = weekDays.some(d => d.date === today);
+      html += `<div class="schedule-week-row${isCurrent ? ' current-week' : ''}">
+        <div class="swl">${wk}</div>
+        ${weekDays.map((day, i) => {
+          const tc = typeClass(day.type);
+          const isToday = day.date === today;
+          const isDone = day.completed === true;
+          return `<div class="swd bg-${tc}${isToday ? ' today-cell' : ''}" title="${day.type}: ${day.desc}${isDone ? ' ✓ DONE' : ''}" style="color:var(--c-${tc}, #fff);position:relative;">
+            ${isDone ? `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--easy);font-weight:900;text-shadow:0 0 4px rgba(0,0,0,0.8)">✓</span>` : (day.type === 'REST' ? '' : day.type.slice(0,1))}
+          </div>`;
+        }).join('')}
+      </div>`;
+    });
+  });
+
+  document.getElementById('view-schedule').innerHTML = html;
+}
+
+// ── View: Strava ─────────────────────────────────────────────────────────────
+function renderStrava() {
+  const stravaAccessToken = localStorage.getItem('strava_access_token') || '';
+  const connected = !!stravaAccessToken;
+  let html = `
+    <div class="strava-header">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="#FC4C02"/>
+        <path d="M13 22l4-8 4 8M14.5 19h5" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h2>Strava</h2>
+        <p>${connected ? 'Connected — activities loading' : 'Connect to see your recent runs'}</p>
+      </div>
+    </div>`;
+
+  if (!connected) {
+    html += `
+    <div style="text-align:center;padding:32px 0 20px">
+      <div style="font-size:48px;margin-bottom:12px">🏃</div>
+      <h3 style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin-bottom:8px">Connect Strava</h3>
+      <p style="font-size:13px;color:#888;margin-bottom:20px;line-height:1.6">Link your Strava account to auto-sync your runs and get coaching insights.</p>
+      <button class="strava-save-btn" onclick="stravaLogin()">Connect with Strava</button>
+    </div>`;
+    
+  } else {
+    html += `<button class="strava-save-btn" onclick="disconnectStrava()" style="background:#333;margin-bottom:16px">Disconnect Strava</button>
+    <button class="strava-save-btn" onclick="loadStravaActivities()" style="margin-bottom:16px">Refresh Activities</button>
+    <div id="strava-status"></div>`;
+
+    if (stravaActivities.length > 0) {
+      const today = todayStr();
+      const todayWorkout = getDay(today);
+      html += `<div class="recent-activities"><div class="section-label">Recent Runs</div>`;
+      stravaActivities.forEach(act => {
+        if (act.type !== 'Run') return;
+        
+        const distMi = (act.distance * 0.000621371).toFixed(1);
+        const paceS = act.moving_time / (act.distance * 0.000621371);
+        const paceMin = Math.floor(paceS / 60);
+        const paceSec = Math.round(paceS % 60);
+        const paceDecimal = (act.moving_time / 60) / (act.distance * 0.000621371);
+        
+        // This defines actDate properly within the loop
+        const actDate = act.start_date_local ? act.start_date_local.slice(0, 10) : today;
+        
+        // Capture Heart Rate
+        const avgHR = act.has_heartrate ? Math.round(act.average_heartrate) : null;
+        
+        const planDay = getDay(actDate);
+        const matched = planDay && planDay.type !== 'REST';
+
+        html += `
+          <div class="strava-activity">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div class="strava-logo">⚡</div>
+              <div class="strava-info">
+                <div class="strava-name">${act.name}</div>
+                 <div class="strava-sub" style="color:var(--gray5);font-size:10px;margin-bottom:2px">${new Date(actDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>
+                <div class="strava-sub">${distMi} mi · ${paceMin}:${String(paceSec).padStart(2, '0')}/mi ${avgHR ? '· ' + avgHR + ' bpm' : ''}</div>
+              </div>
+            </div>
+            <button class="strava-log-btn" onclick="logStravaRun('${actDate}', ${distMi}, ${avgHR}, ${paceDecimal})">LOG RUN</button>
+          </div>
+        `;
+      });
+      html += '</div>';
+    }
+  }
+
+  document.getElementById('view-strava').innerHTML = html;
+}
+
+function stravaLogin() {
+  let clientId = localStorage.getItem('strava_client_id') || '';
+  if (!clientId) {
+    clientId = prompt('Enter your Strava Client ID (found at strava.com/settings/api):');
+    if (!clientId) return;
+    localStorage.setItem('strava_client_id', clientId.trim());
+  }
+  const redirect = encodeURIComponent(window.location.origin);
+  window.location.href = `https://www.strava.com/oauth/authorize?client_id=${clientId}&redirect_uri=${redirect}&response_type=code&scope=read,activity:read_all`;
+}
+
+function disconnectStrava() {
+  ['strava_access_token','strava_refresh_token','strava_token_expiry','strava_activities'].forEach(k => localStorage.removeItem(k));
+  stravaActivities = [];
+  renderStrava();
+  renderToday();
+}
+async function loadStravaActivities() {
+  let token = localStorage.getItem('strava_access_token');
+  const refreshToken = localStorage.getItem('strava_refresh_token');
+
+  if (!token) {
+    showStatus('strava-status', 'Connect Strava to see runs', 'error');
+    return;
+  }
+
+  showStatus('strava-status', 'Loading activities...', 'success');
+
+  // Helper: fetch one page, auto-refreshing token on 401
+  async function fetchPage(page) {
+    const after = Math.floor((Date.now() - 90 * 24 * 60 * 60 * 1000) / 1000); // 3 months ago (Unix)
+    const url = `/api/strava?action=activities&per_page=100&page=${page}&after=${after}`;
+
+    let res = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+
+    if (res.status === 401 && refreshToken) {
+      console.log('Token expired, refreshing...');
+      const refreshRes = await fetch('/api/strava?action=refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken })
+      });
+      if (refreshRes.ok) {
+        const refreshData = await refreshRes.json();
+        token = refreshData.access_token;
+        localStorage.setItem('strava_access_token', token);
+        if (refreshData.refresh_token) localStorage.setItem('strava_refresh_token', refreshData.refresh_token);
+        res = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+      }
+    }
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  try {
+    let allActivities = [];
+    let page = 1;
+    while (true) {
+      showStatus('strava-status', `Loading page ${page}...`, 'success');
+      const batch = await fetchPage(page);
+      if (!Array.isArray(batch) || batch.length === 0) break;
+      allActivities = allActivities.concat(batch);
+      if (batch.length < 100) break;
+      page++;
+    }
+
+    localStorage.setItem('strava_activities', JSON.stringify(allActivities));
+    stravaActivities = allActivities;
+    renderToday();
+    showStatus('strava-status', `Updated: ${allActivities.length} activities ✓`, 'success');
+    renderStrava();
+
+  } catch (e) {
+    console.error(e);
+    showStatus('strava-status', e.message.includes('401') ? 'Strava Session Expired. Please Re-link.' : 'Connection Error', 'error');
+  }
+}
+
+function showStatus(id, msg, type) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = `<div class="status-msg ${type}">${msg}</div>`;
+}
+function logStravaRun(date, distance, avgHR, paceDecimal) {
+  // 1. Find the day in the plan
+  const dayIndex = PLAN.findIndex(d => d.date === date);
+  
+  if (dayIndex !== -1) {
+    // 2. Update the local PLAN array
+    PLAN[dayIndex].completed = true;
+    PLAN[dayIndex].actualDistance = distance;
+    PLAN[dayIndex].actualHR = avgHR;
+    PLAN[dayIndex].actualPace = paceDecimal;
+
+    // 3. Save the updated plan to localStorage
+    localStorage.setItem('run_richmond_plan', JSON.stringify(PLAN));
+
+    // 4. Refresh the view to show the green card
+    renderToday();
+    
+
+  }
+}
+
+// ── Navigation ───────────────────────────────────────────────────────────────
+function showView(name) {
+  ['today', 'week', 'schedule', 'strava', 'zones', 'progress', 'strength'].forEach(v => {
+    const viewEl = document.getElementById(`view-${v}`);
+    if (viewEl) {
+      viewEl.style.display = v === name ? 'block' : 'none';
+    }
+  });
+
+  document.querySelectorAll('.nav-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', btn.textContent.toLowerCase().includes(name));
+  });
+
+  if (name === 'today') renderToday();
+  else if (name === 'week') {
+    const today = todayStr();
+    const td = PLAN.find(d => d.date === today);
+    currentWeek = td ? td.week : 1;
+    renderWeek(currentWeek);
+  }
+  else if (name === 'schedule') renderSchedule();
+  else if (name === 'strava') renderStrava();
+  else if (name === 'zones') renderZones();
+  else if (name === 'progress') renderProgress();
+  else if (name === 'strength') renderStrength();
+
+  const contentEl = document.getElementById('content');
+  if (contentEl) contentEl.scrollTop = 0;
+}
+// Handle OAuth callback
+(async () => {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  if (code) {
+    window.history.replaceState({}, '', '/');
+    const res = await fetch('/api/strava?action=exchange', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code })
+    });
+    const data = await res.json();
+    if (data.access_token) {
+      localStorage.setItem('strava_access_token', data.access_token);
+      localStorage.setItem('strava_refresh_token', data.refresh_token);
+      localStorage.setItem('strava_token_expiry', data.expires_at);
+
+      renderToday();
+      
+      await loadStravaActivities();
+    }
+  }
+})();
+// ── Init ─────────────────────────────────────────────────────────────────────
+renderToday();
+if (stravaToken && stravaActivities.length === 0) loadStravaActivities();
+</script>
+</body>
+</html>
