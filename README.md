@@ -84,39 +84,8 @@ cd run-richmond
 ---
 
 ## Customising the Training Plan
+The app will auto load to the settings page where you can update you're heart rate zones and corresponding paces. 
 
-The plan is hardcoded in `index.html` as the `PLAN` array near the top of the `<script>` block. Each entry looks like:
-
-```js
-{
-  "date": "2026-05-04",
-  "week": 1,
-  "block": "RECOVERY",
-  "dayName": "Monday",
-  "type": "EASY",          // EASY | TEMPO | INTERVALS | LONG | STRENGTH | RECOVERY | REST
-  "desc": "Easy Run — 30 min, conversational",
-  "pace": "11:36–12:35/mi",
-  "hr": "Z2: 123–144",
-  "dist": "3 mi"
-}
-```
-
-To adapt to your own race and schedule:
-- Update `const RACE_DATE = new Date('2026-11-14');` to your race date
-- Replace the `PLAN` array entries with your own dates and workouts
-- Update the app title, topbar logo, and countdown label in the HTML if desired
-
----
-
-## HR Zones
-
-Zones are calculated using the **Karvonen formula** based on:
-- **Max HR (MHR):** 206
-- **Resting HR (RHR):** 63
-
-To use your own numbers, find `renderZones()` in `index.html` and update the hardcoded zone values, and find `getZoneRange()` to adjust the bpm ranges shown on workout cards.
-
----
 
 ## File Structure
 
